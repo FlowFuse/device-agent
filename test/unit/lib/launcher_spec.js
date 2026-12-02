@@ -350,6 +350,46 @@ describe('Launcher', function () {
         const settings = JSON.parse(setFile)
         settings.flowforge.should.not.have.property('tables')
     })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` true', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN'
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.have.property('schemas')
+        settings.flowforge.schemas.should.have.property('token', 'DEVICETOKEN')
+    })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` true and licensed', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.have.property('schemas')
+        settings.flowforge.schemas.should.have.property('token', 'DEVICETOKEN')
+    })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` false', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: false } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.not.have.property('schemas')
+    })
 
     it('Write Settings - assistant - defaults', async function () {
         const launcher = newLauncher({
