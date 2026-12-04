@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.3](https://github.com/FlowFuse/device-agent/compare/v4.3.2...v4.3.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* Do not crash when the editor tunnel is closed while it is still connecting ([#839](https://github.com/FlowFuse/device-agent/issues/839)) ([494dc68](https://github.com/FlowFuse/device-agent/commit/494dc68b44b209581fc5cf41062a9b9382184099))
+
 ## [4.3.2](https://github.com/FlowFuse/device-agent/compare/v4.3.1...v4.3.2) (2026-11-19)
 
 
