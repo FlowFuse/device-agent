@@ -324,17 +324,27 @@ describe('Launcher', function () {
         const launcher = newLauncher({
             config: {
                 ...config,
-                brokerURL: 'BURL',
-                brokerUsername: 'BUSER:TEAMID:deviceid',
-                brokerPassword: 'BPASS'
+                token: 'DEVICETOKEN'
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { tables: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.not.have.property('tables')
+    })
+    it('Write Settings - Tables Nodes - with feature flag `tables` true and licensed', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
             }
         }, null, 'PROJECTID', setup.snapshot, { features: { tables: true } })
         await launcher.writeSettings()
         const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
         const settings = JSON.parse(setFile)
         settings.flowforge.should.have.property('tables')
-        console.debug(settings.flowforge)
-        // settings.flowforge.tables.should.have.property('token') // no tokens in the test setup
+        settings.flowforge.tables.should.have.property('token', 'DEVICETOKEN')
     })
     it('Write Settings - Tables Nodes - with feature flag `tables` false', async function () {
         const launcher = newLauncher({
@@ -360,8 +370,7 @@ describe('Launcher', function () {
         await launcher.writeSettings()
         const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
         const settings = JSON.parse(setFile)
-        settings.flowforge.should.have.property('schemas')
-        settings.flowforge.schemas.should.have.property('token', 'DEVICETOKEN')
+        settings.flowforge.should.not.have.property('schemas')
     })
     it('Write Settings - Schemas Nodes - with feature flag `schemas` true and licensed', async function () {
         const launcher = newLauncher({
