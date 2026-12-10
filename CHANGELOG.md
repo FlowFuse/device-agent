@@ -1,5 +1,18 @@
 # Changelog
 
+## [4.4.0](https://github.com/FlowFuse/device-agent/compare/v4.3.2...v4.4.0) (2026-12-10)
+
+
+### Features
+
+* Pass the schemas settings to Node-RED on devices ([#837](https://github.com/FlowFuse/device-agent/issues/837)) ([a5e434d](https://github.com/FlowFuse/device-agent/commit/a5e434d7b841378911edbd024052b736bbdc0da8))
+
+
+### Bug Fixes
+
+* Do not crash when the editor tunnel is closed while it is still connecting ([#839](https://github.com/FlowFuse/device-agent/issues/839)) ([494dc68](https://github.com/FlowFuse/device-agent/commit/494dc68b44b209581fc5cf41062a9b9382184099))
+* update dependency name from nr-table-nodes to nr-tables-nodes ([#844](https://github.com/FlowFuse/device-agent/issues/844)) ([a2ae903](https://github.com/FlowFuse/device-agent/commit/a2ae9035a746ae74ccac9ce1dc84f8750670ddab))
+
 ## [4.3.2](https://github.com/FlowFuse/device-agent/compare/v4.3.1...v4.3.2) (2026-11-19)
 
 
