@@ -1,5 +1,5 @@
 const mocha = require('mocha') // eslint-disable-line
-require('should')
+const should = require('should')
 const http = require('http')
 const { WebSocketServer } = require('ws')
 const EditorTunnel = require('../../../../lib/editor/tunnel')
@@ -25,11 +25,15 @@ describe('Editor Tunnel', function () {
     let rejectStatus
     let cookies
     let upgradeCount
+    let holdUpgrades
+    let heldSockets
 
     beforeEach(async function () {
         rejectStatus = null
         cookies = []
         upgradeCount = 0
+        holdUpgrades = false
+        heldSockets = []
         wss = new WebSocketServer({ noServer: true })
         wss.on('headers', headers => {
             const cookie = cookies[upgradeCount - 1]
@@ -40,6 +44,10 @@ describe('Editor Tunnel', function () {
         server = http.createServer((req, res) => res.end())
         server.on('upgrade', (req, socket, head) => {
             upgradeCount++
+            if (holdUpgrades) {
+                heldSockets.push(socket)
+                return
+            }
             if (rejectStatus) {
                 socket.end(`HTTP/1.1 ${rejectStatus} Rejected\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`)
                 return
@@ -52,6 +60,7 @@ describe('Editor Tunnel', function () {
     afterEach(async function () {
         tunnel?.close()
         tunnel = null
+        heldSockets.forEach(socket => socket.destroy())
         wss.clients.forEach(ws => ws.terminate())
         wss.close()
         await new Promise(resolve => server.close(resolve))
@@ -61,6 +70,18 @@ describe('Editor Tunnel', function () {
         const forgeURL = `http://127.0.0.1:${server.address().port}`
         return EditorTunnel.create({ deviceId: 'device1', forgeURL, port: 1880 }, { token: 'token1', ...options })
     }
+
+    it('can be closed while it is still connecting', async function () {
+        holdUpgrades = true
+        tunnel = createTunnel()
+        tunnel.connect()
+        await waitFor(() => upgradeCount === 1)
+
+        tunnel.close()
+        // ws reports the abandoned connection on the next tick
+        await sleep(100)
+        should(tunnel.socket).be.null()
+    })
 
     it('keeps reconnecting after the platform rejects a reconnect attempt', async function () {
         tunnel = createTunnel()
