@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/FlowFuse/device-agent/compare/installer-v1.8.2...installer-v1.9.0) (2026-12-17)
+
+
+### Features
+
+* **installer:** Search for existing NodeJS runtime in the Windows Registry ([#781](https://github.com/FlowFuse/device-agent/issues/781)) ([462cfda](https://github.com/FlowFuse/device-agent/commit/462cfda80f24cecb5b90697e55cd04d3a137d488))
+
 ## [1.8.2](https://github.com/FlowFuse/device-agent/compare/installer-v1.8.1...installer-v1.8.2) (2026-10-07)
 
 
