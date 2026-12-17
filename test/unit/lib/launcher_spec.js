@@ -125,6 +125,24 @@ describe('Launcher', function () {
         settings.flowforge.should.have.property('projectID', 'PROJECTID')
         settings.flowforge.should.not.have.property('projectLink')
     })
+    it('Write Settings - settings file is readable only by its owner', async function () {
+        if (process.platform === 'win32') {
+            this.skip()
+        }
+        const settingsFile = path.join(config.dir, 'project', 'settings.json')
+        const launcher = newLauncher({ config }, null, 'PROJECTID', setup.snapshot)
+        await launcher.writeSettings()
+        const created = await fs.stat(settingsFile)
+        ;(created.mode & 0o777).should.equal(0o600)
+
+        // an existing file with a wider mode is restricted when rewritten
+        await fs.chmod(settingsFile, 0o644)
+        await launcher.writeSettings()
+        const rewritten = await fs.stat(settingsFile)
+        ;(rewritten.mode & 0o777).should.equal(0o600)
+        const settings = JSON.parse(await fs.readFile(settingsFile))
+        settings.should.have.property('credentialSecret', 'secret')
+    })
     it('Write Settings - exposes flowfuse-common values for the editor scripts', async function () {
         const launcher = newLauncher({ config: { ...configWithPlatformInfo, version: '9.9.9' } }, null, 'PROJECTID', setup.snapshot)
         await launcher.writeSettings()
@@ -306,17 +324,27 @@ describe('Launcher', function () {
         const launcher = newLauncher({
             config: {
                 ...config,
-                brokerURL: 'BURL',
-                brokerUsername: 'BUSER:TEAMID:deviceid',
-                brokerPassword: 'BPASS'
+                token: 'DEVICETOKEN'
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { tables: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.not.have.property('tables')
+    })
+    it('Write Settings - Tables Nodes - with feature flag `tables` true and licensed', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
             }
         }, null, 'PROJECTID', setup.snapshot, { features: { tables: true } })
         await launcher.writeSettings()
         const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
         const settings = JSON.parse(setFile)
         settings.flowforge.should.have.property('tables')
-        console.debug(settings.flowforge)
-        // settings.flowforge.tables.should.have.property('token') // no tokens in the test setup
+        settings.flowforge.tables.should.have.property('token', 'DEVICETOKEN')
     })
     it('Write Settings - Tables Nodes - with feature flag `tables` false', async function () {
         const launcher = newLauncher({
@@ -331,6 +359,45 @@ describe('Launcher', function () {
         const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
         const settings = JSON.parse(setFile)
         settings.flowforge.should.not.have.property('tables')
+    })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` true', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN'
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.not.have.property('schemas')
+    })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` true and licensed', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: true } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.have.property('schemas')
+        settings.flowforge.schemas.should.have.property('token', 'DEVICETOKEN')
+    })
+    it('Write Settings - Schemas Nodes - with feature flag `schemas` false', async function () {
+        const launcher = newLauncher({
+            config: {
+                ...config,
+                token: 'DEVICETOKEN',
+                licensed: true
+            }
+        }, null, 'PROJECTID', setup.snapshot, { features: { schemas: false } })
+        await launcher.writeSettings()
+        const setFile = await fs.readFile(path.join(config.dir, 'project', 'settings.json'))
+        const settings = JSON.parse(setFile)
+        settings.flowforge.should.not.have.property('schemas')
     })
 
     it('Write Settings - assistant - defaults', async function () {
