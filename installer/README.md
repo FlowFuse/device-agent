@@ -68,12 +68,21 @@ Node binary deployed in the following locations are considered as a system-wide 
 |----|-----------|
 | Linux | `/usr/bin`, `/usr/local/bin` |
 | macOS | `/usr/local/bin`, `/opt/homebrew/bin` |
-| Windows | `%ProgramFiles%\nodejs`, `%ProgramFiles(x86)%\nodejs` |
+| Windows | The install path the Node.js MSI records in the registry (`SOFTWARE\Node.js`), then `%ProgramFiles%\nodejs`, `%ProgramFiles(x86)%\nodejs` |
 
 The installer deliberately ignores `PATH`. Runtimes managed by tools such as nvm, fnm or asdf
 live under a user's home directory and are not available to the unprivileged account the Device Agent
-service runs as. A candidate is also required to have `npm` beside it, to be executable by the service account, 
+service runs as. A candidate is also required to have `npm` beside it, to be executable by the service account,
 and to be at least the version given by `--nodejs-version`.
+
+On Windows the service runs as `LocalService`. A Node.js on a network drive or UNC path is skipped, and so
+is one whose files do not grant `LocalService` read and execute. The installer prints why, and for a
+permissions problem the command that fixes it:
+
+```
+Skipping Node.js in D:\tools\nodejs: LocalService cannot read and execute D:\tools\nodejs\node.exe
+To use it, grant access and run the installer again: icacls "D:\tools\nodejs" /grant *S-1-5-19:(OI)(CI)RX /T
+```
 
 Installations started with `--otc` are scripted and stay non-interactive: they always install their
 own Node.js.

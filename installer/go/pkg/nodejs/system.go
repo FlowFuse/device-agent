@@ -19,30 +19,6 @@ import (
 // not to the machine, so the service account cannot be expected to reach it.
 var userPathPrefixes = []string{"/home/", "/Users/", "/root", `c:\users\`}
 
-// systemNodeCandidates returns the fixed locations a system-wide Node.js is
-// accepted from, for the current operating system.
-//
-// Returns:
-//   - []string: The absolute candidate paths, empty on an unsupported system
-func systemNodeCandidates() []string {
-	switch runtime.GOOS {
-	case "linux":
-		return []string{"/usr/bin/node", "/usr/local/bin/node"}
-	case "darwin":
-		return []string{"/usr/local/bin/node", "/opt/homebrew/bin/node"}
-	case "windows":
-		var candidates []string
-		for _, envVar := range []string{"ProgramFiles", "ProgramFiles(x86)"} {
-			if programFiles := os.Getenv(envVar); programFiles != "" {
-				candidates = append(candidates, filepath.Join(programFiles, "nodejs", "node.exe"))
-			}
-		}
-		return candidates
-	default:
-		return nil
-	}
-}
-
 // npmExecutableName returns the name of the npm executable on this platform.
 //
 // Returns:
@@ -79,8 +55,10 @@ func isUserPath(path string) bool {
 
 // systemNodeVersion runs a candidate binary and returns the version it reports.
 //
-// On Linux and macOS the binary is run through "sudo -u <serviceUser>". 
+// On Linux and macOS the binary is run through "sudo -u <serviceUser>".
 // Running the probe as the service account tests exactly the condition that matters.
+// On Windows it runs as the elevated installer, so serviceAccountAccessError
+// checks LocalService access first.
 //
 // Parameters:
 //   - nodePath: The absolute path to the candidate node binary
@@ -193,6 +171,14 @@ func DetectSystemNode(minVersion string) (string, string) {
 		npmPath := filepath.Join(candidateDir, npmExecutableName())
 		if _, err := os.Stat(npmPath); err != nil {
 			logger.Debug("Ignoring %s: no npm alongside it at %s", candidate, npmPath)
+			continue
+		}
+
+		if err := serviceAccountAccessError(candidate); err != nil {
+			logger.Info("Skipping Node.js in %s: %v", candidateDir, err)
+			if hint := serviceAccessHint(candidateDir, err); hint != "" {
+				logger.Info("%s", hint)
+			}
 			continue
 		}
 
