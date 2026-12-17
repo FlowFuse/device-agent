@@ -55,8 +55,10 @@ func isUserPath(path string) bool {
 
 // systemNodeVersion runs a candidate binary and returns the version it reports.
 //
-// On Linux and macOS the binary is run through "sudo -u <serviceUser>". 
+// On Linux and macOS the binary is run through "sudo -u <serviceUser>".
 // Running the probe as the service account tests exactly the condition that matters.
+// On Windows it runs as the elevated installer, so serviceAccountAccessError
+// checks LocalService access first.
 //
 // Parameters:
 //   - nodePath: The absolute path to the candidate node binary
@@ -169,6 +171,14 @@ func DetectSystemNode(minVersion string) (string, string) {
 		npmPath := filepath.Join(candidateDir, npmExecutableName())
 		if _, err := os.Stat(npmPath); err != nil {
 			logger.Debug("Ignoring %s: no npm alongside it at %s", candidate, npmPath)
+			continue
+		}
+
+		if err := serviceAccountAccessError(candidate); err != nil {
+			logger.Info("Skipping Node.js in %s: %v", candidateDir, err)
+			if hint := serviceAccessHint(candidateDir, err); hint != "" {
+				logger.Info("%s", hint)
+			}
 			continue
 		}
 

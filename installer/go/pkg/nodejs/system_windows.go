@@ -5,6 +5,7 @@ package nodejs
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/flowfuse/device-agent-installer/pkg/logger"
@@ -63,6 +64,12 @@ func nodePathsFromRegistry() []string {
 			return
 		}
 		seen[key] = true
+		// Skipped before DetectSystemNode stats it, so an unreachable share
+		// cannot stall detection. LocalService could not use it anyway.
+		if isNetworkPath(path) {
+			logger.Info("Skipping Node.js in %s: it is on a network location, which LocalService cannot reach", filepath.Dir(path))
+			return
+		}
 		candidates = append(candidates, path)
 	}
 
@@ -120,12 +127,15 @@ func nodePathsFromRegistry() []string {
 //
 // Returns:
 //   - []string: The absolute candidate node.exe paths, empty when none is known
-//
 func systemNodeCandidates() []string {
 	candidates := nodePathsFromRegistry()
 	for _, envVar := range []string{"ProgramFiles", "ProgramFiles(x86)"} {
 		if programFiles := os.Getenv(envVar); programFiles != "" {
-			candidates = append(candidates, filepath.Join(programFiles, "nodejs", "node.exe"))
+			path := filepath.Join(programFiles, "nodejs", "node.exe")
+			// The MSI usually registers this same location: probe it once.
+			if !slices.ContainsFunc(candidates, func(c string) bool { return strings.EqualFold(c, path) }) {
+				candidates = append(candidates, path)
+			}
 		}
 	}
 	return candidates
