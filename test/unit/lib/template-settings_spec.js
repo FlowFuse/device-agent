@@ -234,6 +234,26 @@ describe('template-settings', () => {
         settings.ui.should.have.a.property('maxHttpBufferSize', 1048576)
     })
 
+    it('should keep ui.maxHttpBufferSize when ff-user httpNodeAuth is enabled', async function () {
+        const extraSettings = {
+            editor: {
+                apiMaxLength: '5mb'
+            },
+            security: {
+                httpNodeAuth: {
+                    type: 'ff-user',
+                    clientID: 'client-id',
+                    clientSecret: 'client-secret'
+                }
+            }
+        }
+        const settingsFile = await generateSettingsFile({ teamID: 'abc' }, extraSettings)
+        const settings = require(settingsFile)
+        settings.should.have.a.property('ui').and.be.an.Object()
+        settings.ui.should.have.a.property('middleware', settings.httpNodeMiddleware)
+        settings.ui.should.have.a.property('maxHttpBufferSize', 5242880)
+    })
+
     it('should set adminAuth.type and users array when valid localAuth options are provided and enabled', async function () {
         const extraConfig = {
             localAuth: {
